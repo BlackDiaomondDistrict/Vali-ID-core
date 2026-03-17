@@ -1,0 +1,18 @@
+# Python stuff
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Project specific - DO NOT UPLOAD PRIVATE DATA
+audit_vault/
+*.jpg
+*.png
+*.csv
+
+# Flask/IDE stuff
+.vscode/
+.idea/
+instance/
+.webassets-cache

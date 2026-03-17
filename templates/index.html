@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vali-ID | Biometric System</title>
+    <style>
+        :root { 
+            --bg: #0a0e17; 
+            --card: #111827; 
+            --v-blue: #3b82f6; 
+            --bright: #60a5fa; 
+            --success: #32ff7e; 
+        }
+
+        body { 
+            background: var(--bg); color: #f3f4f6; 
+            font-family: 'Segoe UI', sans-serif; 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; margin: 0; 
+        }
+
+        .wrapper { width: 100%; max-width: 380px; padding: 20px; box-sizing: border-box; }
+
+        .logo { text-align: center; font-size: 34px; font-weight: 800; margin-bottom: 25px; font-style: italic; }
+        .logo span { color: var(--v-blue); text-shadow: 0 0 15px var(--v-blue); }
+        
+        .grid-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .row { display: flex; gap: 12px; width: 100%; }
+        
+        /* Box Styles */
+        .box { 
+            flex: 1; 
+            border: 2px solid #1f2937; /* Default dark border */
+            border-radius: 18px; 
+            padding: 24px 10px; 
+            text-align: center; 
+            cursor: pointer; 
+            font-size: 11px; 
+            font-weight: 800; 
+            background: rgba(31, 41, 55, 0.2); 
+            transition: all 0.3s ease; 
+            color: #9ca3af;
+        }
+
+        /* HOVER EFFECT: Light up the blue border */
+        .box:hover:not(.active) {
+            border: 2px solid var(--v-blue);
+            color: var(--v-blue);
+        }
+
+        .box.active { 
+            border: 2px solid var(--success) !important; 
+            color: var(--success); 
+            background: rgba(50, 255, 126, 0.05); 
+        }
+        
+        .field { background: var(--card); border: 1px solid #1f2937; border-radius: 15px; padding: 14px 18px; margin-bottom: 12px; }
+        label { display: block; font-size: 9px; color: #6b7280; text-transform: uppercase; font-weight: 900; letter-spacing: 1px; }
+        input { width: 100%; background: transparent; border: none; color: white; font-size: 16px; margin-top: 5px; outline: none; font-weight: 600; }
+
+        .btn { 
+            width: 100%; background: var(--v-blue); color: white; border: none; padding: 20px; 
+            border-radius: 20px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+            box-shadow: 0 5px 25px rgba(59, 130, 246, 0.4); transition: 0.3s; font-size: 15px;
+        }
+        .btn:hover { box-shadow: 0 0 45px var(--bright); transform: translateY(-2px); }
+        
+        .status { margin-top: 25px; text-align: center; font-family: monospace; font-size: 10px; color: #4b5563; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <div class="logo">VALI-<span>ID</span></div>
+    
+    <div class="grid-container">
+        <div class="row">
+            <div class="box" id="f-box" onclick="document.getElementById('f-in').click()">FRONT OF ID</div>
+            <div class="box" id="b-box" onclick="document.getElementById('b-in').click()">BACK OF ID</div>
+        </div>
+        <div class="row">
+            <div class="box" id="l-box" onclick="document.getElementById('l-in').click()">🤳 LIVENESS CHECK</div>
+        </div>
+    </div>
+
+    <div class="field"><label>Omang Number</label><input id="o-val" placeholder="--- --- ---" readonly></div>
+    <div class="field"><label>Surname</label><input id="s-val" placeholder="---" readonly></div>
+    <div class="field"><label>Forenames</label><input id="f-val" placeholder="---" readonly></div>
+    <div class="field"><label>Date of Birth</label><input id="d-val" placeholder="DD / MM / YYYY" readonly></div>
+
+    <button class="btn" id="v-btn" onclick="verify()">Confirm Identity</button>
+    <div class="status" id="log">[SYSTEM] STANDBY</div>
+
+    <input type="file" id="f-in" accept="image/*" capture="environment" onchange="activated('f-box')">
+    <input type="file" id="b-in" accept="image/*" capture="environment" onchange="activated('b-box')">
+    <input type="file" id="l-in" accept="image/*" capture="user" onchange="activated('l-box')">
+</div>
+
+<script>
+    function activated(id) { 
+        document.getElementById(id).classList.add('active'); 
+        document.getElementById(id).innerText = "✓ CAPTURED"; 
+    }
+
+    async function verify() {
+        const f = document.getElementById('f-in').files[0];
+        const l = document.getElementById('l-in').files[0];
+        if(!f || !l) return alert("Please capture ID and Face first.");
+        
+        const log = document.getElementById('log');
+        const btn = document.getElementById('v-btn');
+        btn.innerText = "AUTHENTICATING...";
+        log.innerText = "[SYS] COMPARING BIOMETRICS...";
+        
+        let fd = new FormData(); fd.append('front', f); fd.append('live', l);
+        
+        try {
+            const r = await fetch('/verify', {method:'POST', body:fd});
+            const d = await r.json();
+
+            document.getElementById('o-val').value = d.omang;
+            document.getElementById('s-val').value = d.surname;
+            document.getElementById('f-val').value = d.fname;
+            document.getElementById('d-val').value = d.dob;
+            
+            if(d.verified) {
+                log.innerHTML = "<span style='color:#32ff7e'>[SUCCESS] BIOMETRIC MATCH</span>";
+                btn.innerText = "VERIFIED";
+            } else {
+                log.innerHTML = "<span style='color:#ff4b2b'>[FAILED] NO MATCH DETECTED</span>";
+                btn.innerText = "RETRY SCAN";
+            }
+        } catch (e) {
+            log.innerText = "[ERR] SERVER CONNECTION LOST";
+        }
+    }
+</script>
+</body>
+</html>
